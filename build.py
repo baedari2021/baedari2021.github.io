@@ -461,6 +461,47 @@ def page_news():
     return layout("news.html", "소식", body, "배다리마을관리 사회적협동조합 활동 소식")
 
 
+def rich(text):
+    """관리페이지에 적은 긴 안내문을 읽기 좋게 바꿉니다.
+    '1. 제목' → 소제목, '① 항목' → 작은 제목, '- 항목' → 목록, **굵게**, 빈 줄은 문단 구분."""
+    out, items = [], []
+
+    def flush():
+        if items:
+            out.append("<ul>" + "".join(f"<li>{i}</li>" for i in items) + "</ul>")
+            items.clear()
+
+    for line in (x.strip() for x in str(text).replace("\r", "").split("\n")):
+        if not line:
+            flush()
+            continue
+        s = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", E(line))
+        if re.match(r"^[-•·]\s+", line):
+            items.append(re.sub(r"^[-•·]\s+", "", s))
+            continue
+        flush()
+        if re.match(r"^\d{1,2}\.\s", line) and len(line) <= 45:
+            out.append(f"<h3>{s}</h3>")
+        elif line[0] in "①②③④⑤⑥⑦⑧⑨" and len(line) <= 45:
+            out.append(f"<h4>{s}</h4>")
+        else:
+            out.append(f"<p>{s}</p>")
+    flush()
+    return "".join(out)
+
+
+GUIDE_STYLE = """<style>
+.jbody{min-width:0;max-width:46em}
+.guide{margin-top:18px;padding:8px 24px 18px;border:1px solid var(--line);border-radius:var(--r);background:var(--teal-xl)}
+.guide h3{font-size:18px;color:var(--teal-d);margin:24px 0 10px;padding-top:18px;border-top:1px solid var(--line)}
+.guide h3:first-child{border-top:0;padding-top:0;margin-top:14px}
+.guide h4{font-size:16px;margin:16px 0 6px}
+.guide p{margin:0 0 8px;font-size:15.5px;color:var(--ink2);line-height:1.75}
+.guide ul{list-style:disc;padding-left:20px;margin:0 0 10px;font-size:15.5px;color:var(--ink2)}
+@media(max-width:520px){.guide{padding:4px 16px 12px}}
+</style>"""
+
+
 def page_join():
     ep = SITE["form_endpoint"]
     if not ep:
@@ -469,7 +510,7 @@ def page_join():
     if SITE["donation_open"] and guide:
         donate = f"""<p>{E(SITE['name'])}은 공익법인(구 지정기부금단체)으로 지정되어 후원금에 대한 <b>기부금영수증</b>을 발급합니다.
 후원금 모집액과 사용 내역은 <a href="open.html#donations">투명경영</a> 페이지에 공개합니다.</p>
-<p><b>후원 방법</b><br>{E(guide).replace(chr(10), "<br>")}</p>"""
+<div class="guide">{rich(guide)}</div>"""
     else:
         donate = """<p>공익법인(구 지정기부금단체)으로서 후원금 모집·사용 내역을 투명하게 공개한 뒤 후원 안내를 열겠습니다. 후원에 관심 있으신 분은 아래 문의로 연락 주세요.</p>"""
     form = f"""<form id="inquiry" class="form" data-endpoint="{E(ep)}" data-mailto="{E(SITE['email'])}">
@@ -483,11 +524,11 @@ def page_join():
 <p class="note"><a href="privacy.html">개인정보처리방침 보기</a></p>
 <button class="btn solid" type="submit">문의 보내기</button>
 <p class="status" role="status" aria-live="polite"></p></form>"""
-    body = page_head("함께하기", "조합원 가입, 후원, 봉사, 사업 의뢰를 안내합니다.", "함께하기") + f"""
+    body = GUIDE_STYLE + page_head("함께하기", "조합원 가입, 후원, 봉사, 사업 의뢰를 안내합니다.", "함께하기") + f"""
 <section class="blk"><div class="wrap">
 <div class="joinlist">
 <article id="member"><h2>조합원 가입</h2><p>마을과 함께하고 싶은 분이면 누구나 문의하실 수 있습니다. 가입 절차와 출자금 안내는 문의하시면 알려드립니다.</p></article>
-<article id="donate"><h2>후원하기</h2>{donate}</article>
+<article id="donate"><h2>후원하기</h2><div class="jbody">{donate}</div></article>
 <article id="volunteer"><h2>봉사 참여</h2><p>마을정원 가꾸기, 꽃씨 심기 등 마을 행사의 자원봉사를 받습니다. 모집 소식은 <a href="news.html">소식</a>에서 확인하세요.</p></article>
 <article id="request"><h2>사업 의뢰</h2><p>교육, 집수리, 행사 대행 등 협력 문의를 받습니다. 판촉물은 {ext(utm(SITE['shop_url']), '판촉물은 배다리 쇼핑몰')}에서 주문하실 수 있습니다.</p></article>
 </div></div></section>
