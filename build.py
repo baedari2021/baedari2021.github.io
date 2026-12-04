@@ -421,7 +421,7 @@ def page_work():
 <section class="blk"><div class="wrap"><div class="areas2">{areas}</div></div></section>
 <section class="blk soft"><div class="wrap"><div class="sec-head"><h2>사업 실적</h2></div>
 <div class="scroll"><table class="data resp"><thead><tr><th>기간</th><th>사업명</th><th>발주·협력처</th></tr></thead><tbody>{rows}</tbody></table></div>
-<p class="note">2023년 소개자료 기준이며 최신 실적은 순차적으로 추가합니다.</p></div></section>"""
+<p class="note">대표적인 사업 실적을 소개합니다.</p></div></section>"""
     return layout("work.html", "하는 일", body, "교육서비스, 집수리, 행사대행, 지역활성화, 판촉물 사업과 실적")
 
 
